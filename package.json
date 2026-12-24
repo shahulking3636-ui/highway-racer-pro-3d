@@ -1,0 +1,18 @@
+{
+  "name": "highway-racer-pro-3d",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "3D endless highway racing game built with Three.js, Vite, and Web Audio",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173"
+  },
+  "dependencies": {
+    "three": "^0.174.0"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Highway Racer Pro 3D</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0f16'/%3E%3Cpath d='M22 10 L10 54 H22 L30 10 Z M42 10 L34 54 H54 L42 10 Z' fill='%23e02d3c'/%3E%3Crect x='30' y='16' width='4' height='10' fill='%23f8fafc'/%3E%3Crect x='30' y='34' width='4' height='12' fill='%23f8fafc'/%3E%3C/svg%3E" />
+    <meta name="description" content="High-speed 3D endless highway racing game built with Three.js. Weave through traffic, trigger nitro boosts, upgrade supercars, and master One Way, Two Way, Time Attack, and Free Ride modes." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Full-bleed 3D WebGL viewport -->
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Subtle radial speed-lines overlay at high velocity / nitro -->
+      <canvas id="speed-lines"></canvas>
+
+      <!-- Global top utility bar (cash + audio) -->
+      <header id="top-bar" class="top-bar">
+        <div class="cash-chip" id="cash-display" aria-label="Cash balance">
+          <span class="cash-symbol">$</span>
+          <span id="cash-value">600</span>
+        </div>
+        <div class="top-actions">
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+            <svg id="icon-sound-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="23" y1="9" x2="17" y2="15" />
+              <line x1="17" y1="9" x2="23" y2="15" />
+            </svg>
+          </button>
+          <button id="btn-camera" class="icon-btn hidden" type="button" title="Switch Camera (C)" aria-label="Switch Camera">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+          </button>
+          <button id="btn-pause" class="icon-btn hidden" type="button" title="Pause (Esc)" aria-label="Pause Game">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="8" y1="5" x2="8" y2="19" />
+              <line x1="16" y1="5" x2="16" y2="19" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- HOME MENU -->
+      <section id="screen-menu" class="screen screen-menu">
+        <div class="menu-brand">
+          <div class="brand-kicker">3D ENDLESS EXPRESSWAY</div>
+          <h1 class="brand-title">HIGHWAY RACER <span>PRO</span></h1>
+        </div>
+
+        <div class="menu-bottom-panel">
+          <div class="selector-group">
+            <div class="selector-label">MODE</div>
+            <div class="pill-row" id="mode-selector"></div>
+          </div>
+
+          <div class="selector-group">
+            <div class="selector-label">TIME &amp; TRACK</div>
+            <div class="pill-row" id="env-selector"></div>
+          </div>
+
+          <div class="menu-cta-row">
+            <div class="best-readout">
+              <span class="best-label">BEST SCORE</span>
+              <span class="best-val" id="menu-best-score">0</span>
+            </div>
+            <div class="cta-buttons">
+              <button id="btn-open-garage" class="btn btn-secondary" type="button">GARAGE</button>
+              <button id="btn-play" class="btn btn-primary" type="button">RACE NOW</button>
+            </div>
+          </div>
+
+          <div class="controls-strip">
+            <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Steer</span>
+            <span><kbd>W</kbd> / <kbd>↑</kbd> Gas</span>
+            <span><kbd>S</kbd> / <kbd>↓</kbd> Brake</span>
+            <span><kbd>SHIFT</kbd> Nitro</span>
+            <span><kbd>H</kbd> Horn</span>
+            <span><kbd>C</kbd> Camera</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- GARAGE SHOWROOM -->
+      <section id="screen-garage" class="screen screen-garage hidden">
+        <div class="garage-header">
+          <button id="btn-garage-back" class="btn btn-ghost" type="button">← BACK</button>
+          <div class="garage-title-block">
+            <span class="selector-label" id="garage-car-cat">SPORTS COUPE</span>
+            <h2 class="garage-car-name" id="garage-car-name">Apex GT</h2>
+          </div>
+          <div class="garage-spacer"></div>
+        </div>
+
+        <aside class="garage-panel garage-panel-left">
+          <div class="selector-label">PAINT FINISH</div>
+          <div class="paint-row" id="paint-selector"></div>
+
+          <div class="stat-list" id="garage-stats">
+            <div class="stat-item">
+              <div class="stat-meta"><span>TOP SPEED</span><span id="stat-speed-val">68</span></div>
+              <div class="stat-bar"><div class="stat-fill" id="stat-speed-bar"></div></div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-meta"><span>HANDLING</span><span id="stat-handling-val">76</span></div>
+              <div class="stat-bar"><div class="stat-fill" id="stat-handling-bar"></div></div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-meta"><span>BRAKING</span><span id="stat-braking-val">72</span></div>
+              <div class="stat-bar"><div class="stat-fill" id="stat-braking-bar"></div></div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-meta"><span>NITRO</span><span id="stat-nitro-val">68</span></div>
+              <div class="stat-bar"><div class="stat-fill stat-fill-nitro" id="stat-nitro-bar"></div></div>
+            </div>
+          </div>
+        </aside>
+
+        <aside class="garage-panel garage-panel-right" id="upgrades-panel">
+          <div class="selector-label">TUNING UPGRADES</div>
+          <div id="upgrades-list" class="upgrades-list"></div>
+        </aside>
+
+        <div class="garage-footer">
+          <div class="car-carousel" id="car-carousel"></div>
+          <button id="btn-car-action" class="btn btn-primary garage-action-btn" type="button">EQUIPPED</button>
+        </div>
+      </section>
+
+      <!-- ACTIVE RACING HUD -->
+      <section id="screen-hud" class="screen screen-hud hidden">
+        <div class="hud-top">
+          <div class="hud-metric">
+            <span class="hud-label">SCORE</span>
+            <span class="hud-value" id="hud-score">0</span>
+          </div>
+          <div class="hud-metric hud-metric-center" id="hud-timer-wrap" hidden>
+            <span class="hud-label">TIME</span>
+            <span class="hud-value hud-timer" id="hud-timer">65.0</span>
+          </div>
+          <div class="hud-metric">
+            <span class="hud-label">DIST</span>
+            <span class="hud-value" id="hud-dist">0.00 km</span>
+          </div>
+          <div class="hud-metric">
+            <span class="hud-label">EARNED</span>
+            <span class="hud-value hud-cash" id="hud-cash">$0</span>
+          </div>
+        </div>
+
+        <!-- Center alert banners (Wrong Way, Popups) -->
+        <div class="hud-center-alerts">
+          <div id="badge-wrong-way" class="wrong-way-banner hidden">WRONG WAY  +$</div>
+          <div id="popup-stack" class="popup-stack"></div>
+        </div>
+
+        <!-- Bottom telemetry -->
+        <div class="hud-bottom">
+          <div class="hud-nitro-box">
+            <div class="hud-nitro-head">
+              <span>NITRO</span>
+              <span id="hud-combo" class="combo-tag hidden">×2</span>
+            </div>
+            <div class="nitro-track">
+              <div id="hud-nitro-fill" class="nitro-fill"></div>
+            </div>
+          </div>
+
+          <div class="hud-speedo">
+            <div class="speed-num" id="hud-speed">0</div>
+            <div class="speed-unit">KM/H</div>
+          </div>
+        </div>
+
+        <!-- Touch / mobile controls (auto-shown on coarse pointers or narrow screens) -->
+        <div class="touch-controls" id="touch-controls">
+          <div class="touch-cluster touch-left">
+            <button class="touch-btn" id="touch-left" type="button" aria-label="Steer Left">◀</button>
+            <button class="touch-btn" id="touch-right" type="button" aria-label="Steer Right">▶</button>
+          </div>
+          <div class="touch-cluster touch-right">
+            <button class="touch-btn touch-horn" id="touch-horn" type="button" aria-label="Horn">HORN</button>
+            <button class="touch-btn touch-nitro" id="touch-nitro" type="button" aria-label="Nitro">N2O</button>
+            <button class="touch-btn touch-brake" id="touch-brake" type="button" aria-label="Brake">BRK</button>
+            <button class="touch-btn touch-gas" id="touch-gas" type="button" aria-label="Gas">GAS</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAUSE OVERLAY -->
+      <section id="screen-pause" class="screen screen-modal hidden">
+        <div class="modal-card">
+          <h2 class="modal-title">PAUSED</h2>
+          <p class="modal-sub">Catch your breath — the expressway is waiting.</p>
+          <div class="modal-actions">
+            <button id="btn-resume" class="btn btn-primary" type="button">RESUME</button>
+            <button id="btn-restart-pause" class="btn btn-secondary" type="button">RESTART</button>
+            <button id="btn-menu-pause" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME OVER SUMMARY -->
+      <section id="screen-gameover" class="screen screen-modal hidden">
+        <div class="modal-card gameover-card">
+          <div class="gameover-kicker" id="go-mode-label">TWO WAY</div>
+          <h2 class="modal-title" id="go-reason">WRECKED</h2>
+          <div id="go-new-best" class="new-best-tag hidden">NEW BEST SCORE</div>
+
+          <div class="go-grid">
+            <div class="go-stat">
+              <span class="go-stat-label">SCORE</span>
+              <span class="go-stat-val" id="go-score">0</span>
+            </div>
+            <div class="go-stat">
+              <span class="go-stat-label">DISTANCE</span>
+              <span class="go-stat-val" id="go-dist">0.00 km</span>
+            </div>
+            <div class="go-stat">
+              <span class="go-stat-label">MAX SPEED</span>
+              <span class="go-stat-val" id="go-max-speed">0 km/h</span>
+            </div>
+            <div class="go-stat">
+              <span class="go-stat-label">NEAR MISSES</span>
+              <span class="go-stat-val" id="go-nearmiss">0</span>
+            </div>
+          </div>
+
+          <div class="go-cash-reward">
+            <span>CASH EARNED</span>
+            <strong id="go-cash">+$0</strong>
+          </div>
+
+          <div class="modal-actions">
+            <button id="btn-go-retry" class="btn btn-primary" type="button">RACE AGAIN</button>
+            <button id="btn-go-garage" class="btn btn-secondary" type="button">GARAGE</button>
+            <button id="btn-go-menu" class="btn btn-ghost" type="button">MENU</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
